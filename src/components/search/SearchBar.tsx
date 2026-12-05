@@ -32,7 +32,7 @@ export function SearchBar({
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search rentals…"
         autoFocus={autoFocus}
-        className="w-full rounded-sm border border-black/10 bg-white py-2.5 pl-10 pr-4 text-sm outline-none ring-gold focus:ring-2"
+        className="w-full rounded-sm border border-black/10 bg-white py-2.5 pl-10 pr-4 text-sm text-charcoal outline-none ring-gold focus:ring-2"
         aria-label="Search products"
       />
     </form>

@@ -30,9 +30,21 @@ export async function POST(request: Request) {
     }
 
     saveQuote(quote);
-    await notifyQuoteEmail(quote);
+    const emailResult = await notifyQuoteEmail(quote);
+    if (!emailResult.success) {
+      console.error("[quotes:email:failed]", emailResult.error);
+      return NextResponse.json(
+        {
+          error:
+            emailResult.error ??
+            "The quote was received, but its email notification could not be sent. Please email rdbyreina@gmail.com.",
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ ok: true, id: quote.id });
-  } catch {
+  } catch (error) {
+    console.error("[quotes:failed]", error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }

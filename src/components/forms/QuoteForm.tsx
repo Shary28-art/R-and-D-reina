@@ -9,20 +9,28 @@ export function QuoteForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("loading");
-    const form = new FormData(e.currentTarget);
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
     try {
       const res = await fetch("/api/quotes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(form.entries())),
       });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) {
+        const data: { error?: string } = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Unable to send your quote request.");
+      }
       setStatus("success");
       setMessage("Thank you — we received your quote request and will respond shortly.");
-      e.currentTarget.reset();
-    } catch {
+      formElement.reset();
+    } catch (error) {
       setStatus("error");
-      setMessage("Something went wrong. Please email rdbyreina@gmail.com.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please email rdbyreina@gmail.com."
+      );
     }
   }
 
@@ -81,10 +89,6 @@ export function QuoteForm() {
       <label className="text-xs uppercase tracking-widest">
         Message
         <textarea name="message" rows={4} className={field} />
-      </label>
-      <label className="text-xs uppercase tracking-widest">
-        Inspiration file (optional)
-        <input name="attachment" type="file" className="mt-1 block w-full text-sm" />
       </label>
       {status === "error" && (
         <p className="text-sm text-red-700">{message}</p>

@@ -14,10 +14,14 @@ Open http://localhost:3000.
 
 ## Environment
 
-Copy `.env.example` to `.env.local` and set:
+Copy `.env.example` to `.env.local`. To deliver quote and contact emails, configure:
 
-* `EMAIL_*` — email provider (see `src/lib/email.ts`; logs to console when unset)
+* `BREVO_API_KEY` — API key from Brevo (SMTP & API → API Keys)
+* `EMAIL_BUSINESS_TO` — inbox that should receive quote requests (defaults to `rdbyreina@gmail.com`)
+* `EMAIL_FROM_ADDRESS` — sender address verified in Brevo (defaults to `rdbyreina@gmail.com`)
 * `NEXT_PUBLIC_ZELLE_RECIPIENT` — displayed Zelle payee
+
+Set these variables in the hosting provider's environment as well when deploying. Restart the local dev server after changing `.env.local`. Never commit real API keys.
 
 ## Architecture
 
@@ -28,7 +32,7 @@ Copy `.env.example` to `.env.local` and set:
 | Mock inventory     | `src/lib/inventory.ts` (replace with API)        |
 | Cart (persisted)   | `src/store/cart-store.ts`                        |
 | Orders (demo)      | `src/lib/orders-store.ts` + `src/app/api/orders` |
-| Email stubs        | `src/lib/email.ts`                               |
+| Email delivery     | `src/lib/email.ts`                               |
 
 Product URLs: `/rentals/[category]/[slug]`
 Example: `/rentals/chairs/black-gold-luxury-chair`
