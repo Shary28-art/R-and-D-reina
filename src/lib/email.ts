@@ -198,6 +198,84 @@ function getBaseUrl(): string {
   return "http://localhost:3000";
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatMultilineHtml(value: string): string {
+  return escapeHtml(value).replace(/\r?\n/g, "<br/>");
+}
+
+interface EmailDetailRow {
+  label: string;
+  valueHtml: string;
+}
+
+function renderEmailDetailTable(title: string, rows: EmailDetailRow[]): string {
+  const rowsHtml = rows
+    .map(
+      (row, idx) => `
+          <tr>
+            <td style="color: #6b7280;${idx === 0 ? " width: 35%;" : ""} padding-bottom: ${idx === rows.length - 1 ? "0" : "6px"};">${escapeHtml(row.label)}:</td>
+            <td style="color: #111827; padding-bottom: ${idx === rows.length - 1 ? "0" : "6px"};">${row.valueHtml}</td>
+          </tr>`
+    )
+    .join("");
+
+  return `
+      <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 18px; margin-bottom: 20px;">
+        <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.08em;">
+          ${escapeHtml(title)}
+        </h3>
+        <table style="width: 100%; font-size: 14px; line-height: 1.6; border-collapse: collapse;">${rowsHtml}
+        </table>
+      </div>`;
+}
+
+function wrapInquiryEmailHtml(options: {
+  title: string;
+  subtitle: string;
+  bodyHtml: string;
+  footerLabel: string;
+}): string {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${escapeHtml(options.title)}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f3f0; margin: 0; padding: 24px; color: #1f2937;">
+  <div style="max-width: 640px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08); border: 1px solid #e5e7eb;">
+
+    <div style="background-color: #141312; padding: 30px 24px; text-align: center; border-bottom: 3px solid #d4af37;">
+      <h1 style="color: #fdfbf7; margin: 0; font-size: 24px; font-family: Georgia, serif; letter-spacing: 0.1em; text-transform: uppercase;">
+        R&amp;D by Reina
+      </h1>
+      <p style="color: #d4af37; margin: 6px 0 0 0; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600;">
+        ${escapeHtml(options.subtitle)}
+      </p>
+    </div>
+
+    <div style="padding: 24px 28px;">
+      ${options.bodyHtml}
+    </div>
+
+    <div style="background-color: #f9fafb; border-top: 1px solid #e5e7eb; padding: 18px 24px; text-align: center; font-size: 12px; color: #6b7280;">
+      <p style="margin: 0;">Automated notification from <strong>R&amp;D by Reina</strong> ${escapeHtml(options.footerLabel)}.</p>
+    </div>
+
+  </div>
+</body>
+</html>
+  `;
+}
+
 /**
  * Builds the comprehensive luxury business notification email sent to rdbyreina@gmail.com
  */
@@ -785,24 +863,198 @@ export async function sendPaymentRejectedEmail(order: Order, reason: string): Pr
   return await sendEmail(buildPaymentRejectedEmail(order, reason));
 }
 
-export async function notifyQuoteEmail(quote: QuoteRequest): Promise<SendEmailResult> {
-  const businessEmail = process.env.EMAIL_BUSINESS_TO ?? "rdbyreina@gmail.com";
-  return await sendEmail({
-    to: businessEmail,
-    replyTo: quote.email,
-    subject: `New Quote Request — ${quote.fullName} (${quote.eventType})`,
-    text: JSON.stringify(quote, null, 2),
-    html: `<pre>${JSON.stringify(quote, null, 2)}</pre>`,
-  });
+function renderInquiryNoteBox(title: string, content: string, highlighted = false): string {
+  const bg = highlighted ? "#fcfaf6" : "#f9fafb";
+  const border = highlighted ? "#e5dccb" : "#e5e7eb";
+  return `
+      <div style="background-color: ${bg}; border: 1px solid ${border}; border-radius: 6px; padding: 16px; margin-bottom: 16px;">
+        <h3 style="margin: 0 0 8px 0; font-size: 13px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.08em;">
+          ${escapeHtml(title)}
+        </h3>
+        <p style="margin: 0; font-size: 14px; color: #1f2937; line-height: 1.6;">
+          ${formatMultilineHtml(content)}
+        </p>
+      </div>`;
 }
 
-export async function notifyContactEmail(msg: ContactMessage): Promise<SendEmailResult> {
+/**
+ * Builds the business notification email for a custom quote request.
+ */
+export function buildQuoteEmail(quote: QuoteRequest): EmailPayload {
   const businessEmail = process.env.EMAIL_BUSINESS_TO ?? "rdbyreina@gmail.com";
-  return await sendEmail({
+  const submittedAt = new Date(quote.createdAt).toLocaleString();
+  const adminUrl = `${getBaseUrl()}/admin`;
+
+  const textLines = [
+    `NEW QUOTE REQUEST — R&D BY REINA`,
+    `================================================`,
+    `Quote ID: ${quote.id}`,
+    `Submitted: ${submittedAt}`,
+    ``,
+    `CLIENT DETAILS:`,
+    `- Full Name: ${quote.fullName}`,
+    `- Email: ${quote.email}`,
+    `- Phone: ${quote.phone || "Not provided"}`,
+    ``,
+    `EVENT DETAILS:`,
+    `- Event Type: ${quote.eventType || "Not specified"}`,
+    `- Event Date: ${quote.eventDate}`,
+    `- Event Location: ${quote.eventLocation || "Not specified"}`,
+    `- Guest Count: ${quote.guestCount || "Not specified"}`,
+    `- Budget Range: ${quote.budgetRange || "Not specified"}`,
+    ...(quote.servicesNeeded ? [``, `SERVICES NEEDED:`, quote.servicesNeeded] : []),
+    ...(quote.message ? [``, `ADDITIONAL MESSAGE:`, quote.message] : []),
+    ``,
+    `View in Admin Console: ${adminUrl}`,
+    `================================================`,
+  ];
+
+  const safeFullName = escapeHtml(quote.fullName);
+  const safeEmail = escapeHtml(quote.email);
+  const safePhone = escapeHtml(quote.phone || "Not provided");
+  const safeEventType = escapeHtml(quote.eventType || "Not specified");
+  const safeEventDate = escapeHtml(quote.eventDate);
+  const safeEventLocation = escapeHtml(quote.eventLocation || "Not specified");
+  const safeGuestCount = escapeHtml(quote.guestCount || "Not specified");
+  const safeBudgetRange = escapeHtml(quote.budgetRange || "Not specified");
+  const safeId = escapeHtml(quote.id);
+  const replySubject = encodeURIComponent(`Your Event Quote Request — R&D by Reina`);
+
+  const detailsHtml = renderEmailDetailTable("Client & Event Details", [
+    { label: "Full Name", valueHtml: `<strong>${safeFullName}</strong>` },
+    {
+      label: "Email",
+      valueHtml: `<a href="mailto:${safeEmail}" style="color: #b8860b; text-decoration: none; font-weight: bold;">${safeEmail}</a>`,
+    },
+    {
+      label: "Phone",
+      valueHtml: quote.phone
+        ? `<a href="tel:${safePhone}" style="color: #b8860b; text-decoration: none; font-weight: bold;">${safePhone}</a>`
+        : safePhone,
+    },
+    { label: "Event Type", valueHtml: safeEventType },
+    { label: "Event Date", valueHtml: `<strong>${safeEventDate}</strong>` },
+    { label: "Event Location", valueHtml: safeEventLocation },
+    { label: "Guest Count", valueHtml: safeGuestCount },
+    { label: "Budget Range", valueHtml: safeBudgetRange },
+    { label: "Submitted", valueHtml: escapeHtml(submittedAt) },
+  ]);
+
+  const bodyHtml = `
+      <div style="border-bottom: 1px solid #f3f4f6; padding-bottom: 16px; margin-bottom: 20px;">
+        <span style="font-size: 12px; text-transform: uppercase; color: #6b7280; letter-spacing: 0.05em;">Quote Reference</span>
+        <div style="font-size: 20px; font-weight: bold; color: #111827; margin-top: 2px;">${safeId}</div>
+        <div style="margin-top: 8px;">
+          <span style="display: inline-block; background-color: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 9999px;">
+            ${safeEventType} &bull; ${safeEventDate}
+          </span>
+        </div>
+      </div>
+      ${detailsHtml}
+      ${quote.servicesNeeded ? renderInquiryNoteBox("Services Needed", quote.servicesNeeded, true) : ""}
+      ${quote.message ? renderInquiryNoteBox("Additional Notes / Message", quote.message, false) : ""}
+      <div style="text-align: center; margin: 24px 0 8px 0;">
+        <a href="mailto:${safeEmail}?subject=${replySubject}" style="display: inline-block; background-color: #141312; color: #d4af37; border: 1px solid #d4af37; padding: 12px 24px; text-decoration: none; font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 4px;">
+          Reply to ${safeFullName} &rarr;
+        </a>
+      </div>`;
+
+  const html = wrapInquiryEmailHtml({
+    title: `New Quote Request ${quote.id}`,
+    subtitle: "New Custom Quote Request",
+    bodyHtml,
+    footerLabel: "quote portal",
+  });
+
+  return {
+    to: businessEmail,
+    replyTo: quote.email,
+    subject: `New Quote Request — ${quote.fullName}${quote.eventType ? ` (${quote.eventType})` : ""}`,
+    text: textLines.join("\n"),
+    html,
+  };
+}
+
+export async function notifyQuoteEmail(quote: QuoteRequest): Promise<SendEmailResult> {
+  return await sendEmail(buildQuoteEmail(quote));
+}
+
+/**
+ * Builds the business notification email for a Contact Us form inquiry.
+ */
+export function buildContactEmail(msg: ContactMessage): EmailPayload {
+  const businessEmail = process.env.EMAIL_BUSINESS_TO ?? "rdbyreina@gmail.com";
+  const submittedAt = new Date(msg.createdAt).toLocaleString();
+
+  const textLines = [
+    `NEW CONTACT INQUIRY — R&D BY REINA`,
+    `================================================`,
+    `Inquiry ID: ${msg.id}`,
+    `Submitted: ${submittedAt}`,
+    ``,
+    `SENDER DETAILS:`,
+    `- Name: ${msg.name}`,
+    `- Email: ${msg.email}`,
+    `- Phone: ${msg.phone || "Not provided"}`,
+    `- Subject: ${msg.subject}`,
+    ``,
+    `MESSAGE:`,
+    msg.message,
+    `================================================`,
+  ];
+
+  const safeId = escapeHtml(msg.id);
+  const safeName = escapeHtml(msg.name);
+  const safeEmail = escapeHtml(msg.email);
+  const safePhone = escapeHtml(msg.phone || "Not provided");
+  const safeSubject = escapeHtml(msg.subject);
+  const replySubject = encodeURIComponent(`Re: ${msg.subject}`);
+
+  const detailsHtml = renderEmailDetailTable("Sender Details", [
+    { label: "Name", valueHtml: `<strong>${safeName}</strong>` },
+    {
+      label: "Email",
+      valueHtml: `<a href="mailto:${safeEmail}" style="color: #b8860b; text-decoration: none; font-weight: bold;">${safeEmail}</a>`,
+    },
+    {
+      label: "Phone",
+      valueHtml: msg.phone
+        ? `<a href="tel:${safePhone}" style="color: #b8860b; text-decoration: none; font-weight: bold;">${safePhone}</a>`
+        : safePhone,
+    },
+    { label: "Submitted", valueHtml: escapeHtml(submittedAt) },
+  ]);
+
+  const bodyHtml = `
+      <div style="border-bottom: 1px solid #f3f4f6; padding-bottom: 16px; margin-bottom: 20px;">
+        <span style="font-size: 12px; text-transform: uppercase; color: #6b7280; letter-spacing: 0.05em;">Subject</span>
+        <div style="font-size: 20px; font-weight: bold; color: #111827; margin-top: 2px;">${safeSubject}</div>
+        <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">Reference: ${safeId}</div>
+      </div>
+      ${detailsHtml}
+      ${renderInquiryNoteBox("Message", msg.message, true)}
+      <div style="text-align: center; margin: 24px 0 8px 0;">
+        <a href="mailto:${safeEmail}?subject=${replySubject}" style="display: inline-block; background-color: #141312; color: #d4af37; border: 1px solid #d4af37; padding: 12px 24px; text-decoration: none; font-size: 13px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 4px;">
+          Reply to ${safeName} &rarr;
+        </a>
+      </div>`;
+
+  const html = wrapInquiryEmailHtml({
+    title: `Contact Inquiry ${msg.id}`,
+    subtitle: "New Contact Inquiry",
+    bodyHtml,
+    footerLabel: "contact form",
+  });
+
+  return {
     to: businessEmail,
     replyTo: msg.email,
     subject: `Contact Inquiry: ${msg.subject} — ${msg.name}`,
-    text: JSON.stringify(msg, null, 2),
-    html: `<pre>${JSON.stringify(msg, null, 2)}</pre>`,
-  });
+    text: textLines.join("\n"),
+    html,
+  };
+}
+
+export async function notifyContactEmail(msg: ContactMessage): Promise<SendEmailResult> {
+  return await sendEmail(buildContactEmail(msg));
 }

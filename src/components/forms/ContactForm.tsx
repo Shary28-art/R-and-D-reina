@@ -4,22 +4,33 @@ import { FormEvent, useState } from "react";
 
 export function ContactForm() {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("loading");
-    const form = new FormData(e.currentTarget);
+    setErrorMessage("");
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(form.entries())),
       });
-      if (!res.ok) throw new Error("fail");
+      if (!res.ok) {
+        const data: { error?: string } = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Unable to send your message.");
+      }
       setStatus("success");
-      e.currentTarget.reset();
-    } catch {
+      formElement.reset();
+    } catch (error) {
       setStatus("error");
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please email rdbyreina@gmail.com."
+      );
     }
   }
 
@@ -60,14 +71,14 @@ export function ContactForm() {
         <textarea name="message" required rows={5} className={field} />
       </label>
       {status === "error" && (
-        <p className="text-sm text-red-700">Email Sent.</p>
+        <p className="text-sm text-red-700">{errorMessage}</p>
       )}
       <button
         type="submit"
         disabled={status === "loading"}
-        className="w-full rounded-sm bg-charcoal py-3 text-xs font-semibold uppercase tracking-[0.2em] text-ivory"
+        className="w-full rounded-sm bg-charcoal py-3 text-xs font-semibold uppercase tracking-[0.2em] text-ivory disabled:opacity-50"
       >
-        Send message
+        {status === "loading" ? "Sending…" : "Send message"}
       </button>
     </form>
   );

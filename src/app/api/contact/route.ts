@@ -7,21 +7,33 @@ export async function POST(request: Request) {
     const body = await request.json();
     const msg: ContactMessage = {
       id: `C-${Date.now()}`,
-      name: String(body.name ?? ""),
-      email: String(body.email ?? ""),
-      phone: String(body.phone ?? ""),
-      subject: String(body.subject ?? ""),
-      message: String(body.message ?? ""),
+      name: String(body.name ?? "").trim(),
+      email: String(body.email ?? "").trim(),
+      phone: String(body.phone ?? "").trim(),
+      subject: String(body.subject ?? "").trim(),
+      message: String(body.message ?? "").trim(),
       createdAt: new Date().toISOString(),
     };
 
     if (!msg.name || !msg.email || !msg.subject || !msg.message) {
-      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    await notifyContactEmail(msg);
-    return NextResponse.json({ ok: true });
-  } catch {
+    const emailResult = await notifyContactEmail(msg);
+    if (!emailResult.success) {
+      console.error("[contact:email:failed]", emailResult.error);
+      return NextResponse.json(
+        {
+          error:
+            emailResult.error ??
+            "Your message could not be sent right now. Please email rdbyreina@gmail.com.",
+        },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json({ ok: true, id: msg.id });
+  } catch (error) {
+    console.error("[contact:failed]", error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }

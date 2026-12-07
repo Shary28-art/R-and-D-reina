@@ -12,16 +12,16 @@ export async function POST(request: Request) {
     const body = await request.json();
     const quote: QuoteRequest = {
       id: `Q-${Date.now()}`,
-      fullName: String(body.fullName ?? ""),
-      email: String(body.email ?? ""),
-      phone: String(body.phone ?? ""),
-      eventType: String(body.eventType ?? ""),
-      eventDate: String(body.eventDate ?? ""),
-      eventLocation: String(body.eventLocation ?? ""),
-      guestCount: String(body.guestCount ?? ""),
-      servicesNeeded: String(body.servicesNeeded ?? ""),
-      budgetRange: String(body.budgetRange ?? ""),
-      message: String(body.message ?? ""),
+      fullName: String(body.fullName ?? "").trim(),
+      email: String(body.email ?? "").trim(),
+      phone: String(body.phone ?? "").trim(),
+      eventType: String(body.eventType ?? "").trim(),
+      eventDate: String(body.eventDate ?? "").trim(),
+      eventLocation: String(body.eventLocation ?? "").trim(),
+      guestCount: String(body.guestCount ?? "").trim(),
+      servicesNeeded: String(body.servicesNeeded ?? "").trim(),
+      budgetRange: String(body.budgetRange ?? "").trim(),
+      message: String(body.message ?? "").trim(),
       createdAt: new Date().toISOString(),
     };
 
