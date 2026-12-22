@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
+import {
+  FacebookIcon,
+  InstagramIcon,
+  TikTokIcon,
+} from "@/components/layout/SocialIcons";
 import { categories } from "@/data/categories";
 import { Phone, Mail, Clock } from "lucide-react";
 
@@ -22,7 +27,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className="hover:text-gold transition flex items-center gap-1.5"
                 >
-                  <span className="text-champagne/60">IG:</span>
+                  <InstagramIcon className="h-3.5 w-3.5 text-gold shrink-0" />
                   <span className="text-ivory">Reina &amp; Decor by Reina</span>
                 </a>
               </li>
@@ -33,7 +38,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className="hover:text-gold transition flex items-center gap-1.5"
                 >
-                  <span className="text-champagne/60">TikTok:</span>
+                  <TikTokIcon className="h-3.5 w-3.5 text-gold shrink-0" />
                   <span className="text-ivory">decorbyreina</span>
                 </a>
               </li>
@@ -44,7 +49,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className="hover:text-gold transition flex items-center gap-1.5"
                 >
-                  <span className="text-champagne/60">FB:</span>
+                  <FacebookIcon className="h-3.5 w-3.5 text-gold shrink-0" />
                   <span className="text-ivory">Rentals &amp; Decor by Reina</span>
                 </a>
               </li>

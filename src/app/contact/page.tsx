@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/forms/ContactForm";
+import {
+  FacebookIcon,
+  InstagramIcon,
+  TikTokIcon,
+} from "@/components/layout/SocialIcons";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -67,7 +72,7 @@ export default function ContactPage() {
                 rel="noopener noreferrer"
                 className="hover:text-gold transition flex items-center gap-2"
               >
-                <span className="font-semibold text-charcoal">Instagram:</span>
+                <InstagramIcon className="h-4 w-4 text-gold shrink-0" />
                 <span>Reina &amp; Decor by Reina</span>
               </a>
               <a
@@ -76,7 +81,7 @@ export default function ContactPage() {
                 rel="noopener noreferrer"
                 className="hover:text-gold transition flex items-center gap-2"
               >
-                <span className="font-semibold text-charcoal">TikTok:</span>
+                <TikTokIcon className="h-4 w-4 text-gold shrink-0" />
                 <span>@decorbyreina</span>
               </a>
               <a
@@ -85,7 +90,7 @@ export default function ContactPage() {
                 rel="noopener noreferrer"
                 className="hover:text-gold transition flex items-center gap-2"
               >
-                <span className="font-semibold text-charcoal">Facebook:</span>
+                <FacebookIcon className="h-4 w-4 text-gold shrink-0" />
                 <span>Rentals &amp; Decor by Reina</span>
               </a>
             </div>
